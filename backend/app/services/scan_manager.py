@@ -770,7 +770,10 @@ def erase_repository(repo_url: str) -> None:
         db.rollback()
         raise
     db.commit()
-    db.executescript("PRAGMA incremental_vacuum")
+    # A deleted row stays readable in the unused parts of the file, and a backup
+    # copies those too. This writes the file again without them.
+    db.execute("VACUUM")
+    db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
 
 
 @_locked

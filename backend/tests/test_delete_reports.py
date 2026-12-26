@@ -68,6 +68,19 @@ def test_the_link_of_one_report_deletes_all_of_the_repository_and_no_other():
     assert list(Path(cache_manager.CACHE_DIR).glob("*.json")) == []
 
 
+def test_no_text_of_it_stays_in_the_files_of_the_database():
+    _scan(REPO)
+    _scan(OTHER)
+
+    def stored():
+        files = Path(sm._DB_PATH).parent.glob("scan_states.db*")
+        return b"".join(file.read_bytes() for file in files).replace(OTHER.encode(), b"")
+
+    assert REPO.encode() in stored()
+    assert delete_reports.main([REPO, "--yes"]) == 0
+    assert REPO.encode() not in stored()
+
+
 def test_a_download_goes_when_its_reports_are_gone_already():
     _scan(REPO)
     sm.erase_repository(REPO)
