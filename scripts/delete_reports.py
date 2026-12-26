@@ -16,20 +16,22 @@ import sys
 from pathlib import Path
 
 from backend.app import disk_guard, paths
-from backend.app.api_guard import validate_repo_url
+from backend.app.api_guard import allowed_git_hosts, validate_repo_url
 from backend.app.services import cache_manager, incremental, scan_manager
 
-_SCAN_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+# The whole target, because a repository can have such a number in its name.
+_REPORT = re.compile(
+    r"(?:(?:https?://(?P<host>[^/]+))?/r/)?(?P<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/?")
 
 _ORIGIN = re.compile(r"^\s*url = (\S+)", re.MULTILINE)
 
 
 def find_repository(target: str) -> str:
     """The address of a repository, from itself or from the link of a report."""
-    scan_id = _SCAN_ID.search(target.lower())
-    if scan_id is None:
+    report = _REPORT.fullmatch(target.strip().lower())
+    if report is None or report["host"] in allowed_git_hosts():
         return validate_repo_url(target)
-    repository = scan_manager.repository_of(scan_id.group())
+    repository = scan_manager.repository_of(report["id"])
     if repository is None:
         raise ValueError("There is no such report. Use the address of the repository, "
                          "so that its download is deleted too.")

@@ -107,6 +107,16 @@ def test_nothing_goes_while_a_scan_of_the_repository_is_not_finished(capsys):
     assert _traces(REPO) == [True, True, True]
 
 
+@pytest.mark.parametrize("address", [
+    "https://github.com/acme/{}", "https://github.com/r/{}", "https://github.com/{}/app"])
+def test_an_address_with_the_number_of_a_report_in_it_is_an_address(address):
+    scan_id = _scan(REPO)
+    target = address.format(scan_id)
+    assert delete_reports.find_repository(target) == target
+    for link in (scan_id, f"/r/{scan_id}", f"https://example.org/r/{scan_id}"):
+        assert delete_reports.find_repository(link) == REPO
+
+
 def test_an_unknown_report_asks_for_the_address(capsys):
     assert delete_reports.main(["/r/00000000-0000-0000-0000-000000000000", "--yes"]) == 1
     assert "Use the address" in capsys.readouterr().out
