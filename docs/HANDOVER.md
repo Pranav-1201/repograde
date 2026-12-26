@@ -5,7 +5,8 @@ short as *"finish my project"*, this file is the whole brief. Read it, then
 `docs/CONSTRAINTS.md`, then start at the next unfinished phase below.
 
 **Last updated:** 2026-12-26 · **Updated by:** Claude Opus 5.6 session
-`8e63d526` · **Branch at handover:** `main`.
+`8e63d526` · **Branch at handover:** `phase-8/delete-reports`,
+local only, not pushed.
 
 **2026-12-26 — Phase 7 (Public face) is merged** (pull request 10). Decision D50 has the reasons. The product is called Repograde. New pages:
 how it works, questions, about, contact, privacy, terms, and one article. They are HTML
@@ -22,7 +23,13 @@ Still to do:
 
 1. Pranav reads the privacy page and the terms. They describe what the code does and
    are not legal advice.
-2. Then Phase 8, deploy. It needs the Oracle machine, a host name, and the GitHub OAuth
+2. **Sign-in.** Pranav wants GitHub, Google, Apple, Discord, Facebook and LinkedIn
+   (2026-12-26). Only GitHub is built. `users.github_id` is an integer key and an owner is
+   `user:<GitHub id>`, so numbers of two services could be the same: an account needs the
+   service and its number as the key, and must never be joined to another by email. Do it
+   before the launch, while there are no accounts to move. It needs a plan first. The
+   privacy page must name a service before it is switched on.
+3. Phase 8, deploy. The address is a free DuckDNS name (Pranav, 2026-12-26). It needs the Oracle machine, a host name, and the GitHub OAuth
    app (`DEPLOYMENT.md`, "Sign-in with GitHub"). Before the launch:
    - Deleting somebody else's report on request is done with `scripts/delete_reports.py`.
      The steps are in `DEPLOYMENT.md`, "Delete a report on request".
