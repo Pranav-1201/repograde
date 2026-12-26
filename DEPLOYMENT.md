@@ -169,6 +169,48 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 A snapshot brings back the accounts and reports that people have deleted since it
 was made. Delete them again: the log has an `account_deleted` line for each.
 
+### Delete a report on request
+
+The questions page promises this. A visitor can delete only their own scans, so the
+rest is done here.
+
+1. **Check who asks.** They should be able to change the repository, or belong to
+   the organisation that owns it. If you are not sure, ask them to write from the
+   account that owns it. Do not ask for a password or an identity document.
+2. **Look at what there is.** Use the link of the report, or the address of the
+   repository:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec worker \
+     python -m scripts.delete_reports https://github.com/<owner>/<name>
+   ```
+
+3. **Delete it.** Run the same command with `--yes` at the end. It deletes every
+   report of that repository, out of every history, and the download and the cached
+   results. If a scan of it waits or runs, nothing is deleted: try again later.
+
+   Run it in `worker`. The downloads are on the disk of that container, and `api`
+   does not see them.
+4. **Backups.** They still have the report, and are gone after 7 days
+   (`BACKUP_KEEP`). To delete it from them at once, list the snapshots, delete the
+   ones made before step 3, and make a new one. Until the new one is there, there is
+   nothing to restore:
+
+   ```bash
+   ls -l /var/lib/acra-backups
+   sudo rm /var/lib/acra-backups/scan-<time>.db
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml restart backup
+   ls -l /var/lib/acra-backups
+   ```
+
+   Copies that you made on another machine need the same.
+5. **Answer.** Say that it is deleted, and when the last backup goes. Say too that
+   the repository is public, so anybody can scan it again. There is no list of
+   repositories that may not be scanned.
+
+Write down the address and the date. If you restore an older snapshot within the
+next 7 days, the report comes back: do step 3 again.
+
 ### What CI proves, and what it does not
 
 The `deploy-stack` job in `.github/workflows/ci.yml` runs on every push. It

@@ -736,6 +736,44 @@ def _erase(db: sqlite3.Connection, scan_id: str) -> None:
 
 
 @_locked
+def repository_of(scan_id: str) -> Optional[str]:
+    row = _get_connection().execute(
+        "SELECT repo FROM scan_states WHERE scan_id = ?", (scan_id,)).fetchone()
+    return row["repo"] if row else None
+
+
+@_locked
+def scans_of(repo_url: str) -> List[Dict]:
+    """Every scan of a repository, whoever started it, newest first."""
+    return [dict(row) for row in _get_connection().execute(
+        "SELECT scan_id, repo, status, created_at FROM scan_states "
+        "WHERE repo = ? COLLATE NOCASE ORDER BY created_at DESC, rowid DESC", (repo_url,))]
+
+
+@_locked
+def erase_repository(repo_url: str) -> None:
+    """Delete every scan of a repository, out of every history.
+
+    For the operator only: it asks nobody who owns them. Raises ScanNotFinished,
+    because a running scan would write its report after this.
+    """
+    db = _get_connection()
+    # In a transaction, so that no scan starts between the check and the end.
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        scans = scans_of(repo_url)
+        if any(scan["status"] not in _TERMINAL_STATUSES for scan in scans):
+            raise ScanNotFinished("A scan of this repository waits or runs. Try again later.")
+        for scan in scans:
+            _erase(db, scan["scan_id"])
+    except BaseException:
+        db.rollback()
+        raise
+    db.commit()
+    db.executescript("PRAGMA incremental_vacuum")
+
+
+@_locked
 def latest_scan(repo_url: str) -> Optional[Dict]:
     """The newest finished scan of a repository's default branch, or None."""
     row = _get_connection().execute(

@@ -24,9 +24,8 @@ Still to do:
    are not legal advice.
 2. Then Phase 8, deploy. It needs the Oracle machine, a host name, and the GitHub OAuth
    app (`DEPLOYMENT.md`, "Sign-in with GitHub"). Before the launch:
-   - Write down how the operator deletes somebody else's report, with its clone and its
-     cached results. The questions page promises that, and `delete_scan` works only for
-     an owner.
+   - Deleting somebody else's report on request is done with `scripts/delete_reports.py`.
+     The steps are in `DEPLOYMENT.md`, "Delete a report on request".
    - If errors go to Sentry (O2), add it to "Who else gets something" on the privacy page
      first.
 
