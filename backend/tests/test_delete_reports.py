@@ -1,5 +1,7 @@
 """The operator's command that deletes all the server keeps about a repository."""
 
+import contextlib
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -68,17 +70,42 @@ def test_the_link_of_one_report_deletes_all_of_the_repository_and_no_other():
     assert list(Path(cache_manager.CACHE_DIR).glob("*.json")) == []
 
 
+def _stored(name="scan_states.db*"):
+    files = Path(sm._DB_PATH).parent.glob(name)
+    return b"".join(file.read_bytes() for file in files).replace(OTHER.encode(), b"")
+
+
 def test_no_text_of_it_stays_in_the_files_of_the_database():
     _scan(REPO)
     _scan(OTHER)
+    assert REPO.encode() in _stored()
+    # The API has the database open all the time.
+    api = sqlite3.connect(sm._DB_PATH)
+    try:
+        assert api.execute("SELECT COUNT(*) FROM scan_states").fetchone() == (2,)
+        assert delete_reports.main([REPO, "--yes"]) == 0
+        assert REPO.encode() not in _stored()
+    finally:
+        api.close()
 
-    def stored():
-        files = Path(sm._DB_PATH).parent.glob("scan_states.db*")
-        return b"".join(file.read_bytes() for file in files).replace(OTHER.encode(), b"")
 
-    assert REPO.encode() in stored()
-    assert delete_reports.main([REPO, "--yes"]) == 0
-    assert REPO.encode() not in stored()
+def test_no_text_of_a_scan_that_a_visitor_deletes_gets_into_a_backup(tmp_path):
+    scan_id = _scan(REPO, "user:7")
+    _scan(OTHER)
+    assert sm.delete_scan(scan_id, "user:7")
+    with contextlib.closing(sqlite3.connect(tmp_path / "backup.db")) as backup:
+        sm._get_connection().backup(backup)
+    assert REPO.encode() not in _stored("backup.db")
+
+
+def test_a_database_in_use_asks_to_run_it_again(monkeypatch, capsys):
+    _scan(REPO)
+
+    def in_use(_repository):
+        raise sqlite3.OperationalError("database is locked")
+    monkeypatch.setattr(sm, "erase_repository", in_use)
+    assert delete_reports.main([REPO, "--yes"]) == 1
+    assert "Run the command again" in capsys.readouterr().out
 
 
 def test_a_download_goes_when_its_reports_are_gone_already():

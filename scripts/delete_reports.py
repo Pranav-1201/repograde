@@ -12,6 +12,7 @@ Backups are not touched. See "Delete a report on request" in DEPLOYMENT.md.
 
 import argparse
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -72,6 +73,9 @@ def main(arguments=None) -> int:
         left = [name for name in downloads if _has_download(name)]
     except (ValueError, scan_manager.ScanNotFinished) as error:
         _say(f"Nothing is deleted. {error}")
+        return 1
+    except (sqlite3.Error, OSError) as error:
+        _say(f"Not everything is deleted: {error}. Run the command again.")
         return 1
 
     _say(f"Deleted, with {cached} cached results of all repositories.")

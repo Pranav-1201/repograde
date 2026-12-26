@@ -137,6 +137,10 @@ def _get_connection() -> sqlite3.Connection:
         # scans are reused, but the file does not shrink.
         _conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
 
+        # Write zeros over what is deleted. Without it the text of a deleted
+        # report stays readable in the file, and a backup copies it.
+        _conn.execute("PRAGMA secure_delete=ON")
+
         # WAL mode: readers never block writers, writers never block readers
         _conn.execute("PRAGMA journal_mode=WAL")
 
@@ -770,10 +774,12 @@ def erase_repository(repo_url: str) -> None:
         db.rollback()
         raise
     db.commit()
-    # A deleted row stays readable in the unused parts of the file, and a backup
-    # copies those too. This writes the file again without them.
+    # secure_delete cleans what this version deletes. This writes the file again,
+    # without what an older version left in it.
     db.execute("VACUUM")
-    db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+    busy = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+    if busy:
+        raise sqlite3.OperationalError("the log of the database is in use")
 
 
 @_locked
