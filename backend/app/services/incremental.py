@@ -87,13 +87,13 @@ def changed_files(repo_path: str, since_sha: str) -> Optional[Set[str]]:
 # Content-independent, keyed by repo identifier (URL/path).
 # ----------------------------------------------------------
 
-def _key(repo_url: str) -> str:
+def repo_key(repo_url: str) -> str:
     return hashlib.md5(repo_url.encode("utf-8")).hexdigest()
 
 
 def load_prior(repo_url: str) -> Optional[Dict]:
     """Return {'sha': str, 'files': [dict, ...]} for a prior scan, or None."""
-    path = os.path.join(CACHE_DIR, f"{_key(repo_url)}.json")
+    path = os.path.join(CACHE_DIR, f"{repo_key(repo_url)}.json")
     if not os.path.exists(path):
         return None
     try:
@@ -112,7 +112,7 @@ def save_prior(repo_url: str, sha: Optional[str], files: List[Dict]) -> None:
     if not sha or files is None:
         return
     os.makedirs(CACHE_DIR, exist_ok=True)
-    path = os.path.join(CACHE_DIR, f"{_key(repo_url)}.json")
+    path = os.path.join(CACHE_DIR, f"{repo_key(repo_url)}.json")
     tmp = f"{path}.{os.getpid()}.tmp"
     try:
         with open(tmp, "w", encoding="utf-8") as f:

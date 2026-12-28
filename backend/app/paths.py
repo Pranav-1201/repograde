@@ -18,6 +18,7 @@
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 APP_DIR_NAME = "repograde"
@@ -43,6 +44,11 @@ def cache_dir() -> Path:
     if sys.platform == "win32":
         return _local_app_data() / APP_DIR_NAME / "cache"
     return Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / APP_DIR_NAME
+
+
+def clone_dir() -> Path:
+    """Directory for the downloads of repositories, one for each address."""
+    return Path(tempfile.gettempdir()) / "etproject_clones"
 
 
 def _local_app_data() -> Path:

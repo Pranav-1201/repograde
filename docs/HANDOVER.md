@@ -22,11 +22,16 @@ Still to do:
 
 1. Pranav reads the privacy page and the terms. They describe what the code does and
    are not legal advice.
-2. Then Phase 8, deploy. It needs the Oracle machine, a host name, and the GitHub OAuth
+2. **Sign-in.** Pranav wants GitHub, Google, Discord, Facebook and LinkedIn, and left
+   Apple out for now because it costs money (2026-12-28). Only GitHub is built. `users.github_id` is an integer key and an owner is
+   `user:<GitHub id>`, so numbers of two services could be the same: an account needs the
+   service and its number as the key, and must never be joined to another by email. Do it
+   before the launch, while there are no accounts to move. It needs a plan first. The
+   privacy page must name a service before it is switched on.
+3. Phase 8, deploy. The address is a free DuckDNS name (Pranav, 2026-12-26). It needs the Oracle machine, a host name, and the GitHub OAuth
    app (`DEPLOYMENT.md`, "Sign-in with GitHub"). Before the launch:
-   - Write down how the operator deletes somebody else's report, with its clone and its
-     cached results. The questions page promises that, and `delete_scan` works only for
-     an owner.
+   - Deleting somebody else's report on request is done with `scripts/delete_reports.py`.
+     The steps are in `DEPLOYMENT.md`, "Delete a report on request".
    - If errors go to Sentry (O2), add it to "Who else gets something" on the privacy page
      first.
 

@@ -189,7 +189,7 @@ def _cache_entries(clone_cache, prior_cache):
     return {key: tuple(value) for key, value in entries.items()}
 
 
-def _evict_one(clone_cache, prior_cache, key):
+def evict_one(clone_cache, prior_cache, key):
     """Remove a key's clone and prior together.
 
     Order matters only for crash safety: dropping the prior first means an
@@ -235,7 +235,7 @@ def evict_caches(clone_cache, prior_cache, max_mb=None, keep=None):
     for key, _mtime, size in candidates:
         if total <= limit_bytes:
             break
-        _evict_one(clone_cache, prior_cache, key)
+        evict_one(clone_cache, prior_cache, key)
         total -= size
         evicted.append(key)
 

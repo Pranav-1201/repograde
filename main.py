@@ -10,8 +10,6 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 import subprocess
-import tempfile
-import hashlib
 import asyncio
 import json
 from contextlib import asynccontextmanager
@@ -27,6 +25,7 @@ from backend.app import api_guard
 from backend.app import disk_guard
 from backend.app import github_oauth
 from backend.app import observability
+from backend.app import paths
 from backend.app import scan_deadline
 from backend.app.git_client import run_git
 from backend.app.routes import accounts as account_routes
@@ -232,7 +231,7 @@ def run_pipeline(repo_path: str, scan_id: str = None, explanation_depth: str = "
 # full clone lets a re-scan diff the previous commit against the new HEAD so
 # only changed files are re-analyzed (PHASE 6 / Chunk 5). Tradeoff: disk grows
 # with one clone per distinct repo_url (bounded by the number of repos scanned).
-CLONE_CACHE = os.path.join(tempfile.gettempdir(), "etproject_clones")
+CLONE_CACHE = str(paths.clone_dir())
 
 
 def _usable_cached_clone(repo_dir: str) -> bool:
@@ -295,7 +294,7 @@ def _run_scan_pipeline(scan_id: str, repo_url: str, explanation_depth: str,
                        commit: str = None):
 
     os.makedirs(CLONE_CACHE, exist_ok=True)
-    repo_dir = os.path.join(CLONE_CACHE, hashlib.md5(repo_url.encode("utf-8")).hexdigest())
+    repo_dir = os.path.join(CLONE_CACHE, incremental.repo_key(repo_url))
 
     # Bound the disk before adding to it. `keep` is this scan's own key so a
     # sweep can never delete the cached clone this run is about to reuse.

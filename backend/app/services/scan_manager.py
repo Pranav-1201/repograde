@@ -137,6 +137,10 @@ def _get_connection() -> sqlite3.Connection:
         # scans are reused, but the file does not shrink.
         _conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
 
+        # Write zeros over what is deleted. Without it the text of a deleted
+        # report stays readable in the file, and a backup copies it.
+        _conn.execute("PRAGMA secure_delete=ON")
+
         # WAL mode: readers never block writers, writers never block readers
         _conn.execute("PRAGMA journal_mode=WAL")
 
@@ -733,6 +737,49 @@ def _disown(db: sqlite3.Connection, scan_id: str, owner: str) -> None:
 def _erase(db: sqlite3.Connection, scan_id: str) -> None:
     for table in ("scan_files", "scan_owners", "scan_states"):
         db.execute(f"DELETE FROM {table} WHERE scan_id = ?", (scan_id,))
+
+
+@_locked
+def repository_of(scan_id: str) -> Optional[str]:
+    row = _get_connection().execute(
+        "SELECT repo FROM scan_states WHERE scan_id = ?", (scan_id,)).fetchone()
+    return row["repo"] if row else None
+
+
+@_locked
+def scans_of(repo_url: str) -> List[Dict]:
+    """Every scan of a repository, whoever started it, newest first."""
+    return [dict(row) for row in _get_connection().execute(
+        "SELECT scan_id, repo, status, created_at FROM scan_states "
+        "WHERE repo = ? COLLATE NOCASE ORDER BY created_at DESC, rowid DESC", (repo_url,))]
+
+
+@_locked
+def erase_repository(repo_url: str) -> None:
+    """Delete every scan of a repository, out of every history.
+
+    For the operator only: it asks nobody who owns them. Raises ScanNotFinished,
+    because a running scan would write its report after this.
+    """
+    db = _get_connection()
+    # In a transaction, so that no scan starts between the check and the end.
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        scans = scans_of(repo_url)
+        if any(scan["status"] not in _TERMINAL_STATUSES for scan in scans):
+            raise ScanNotFinished("A scan of this repository waits or runs. Try again later.")
+        for scan in scans:
+            _erase(db, scan["scan_id"])
+    except BaseException:
+        db.rollback()
+        raise
+    db.commit()
+    # secure_delete cleans what this version deletes. This writes the file again,
+    # without what an older version left in it.
+    db.execute("VACUUM")
+    busy = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+    if busy:
+        raise sqlite3.OperationalError("the log of the database is in use")
 
 
 @_locked
